@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>عجلة الحظ</title>
+<style>
+body {
+  text-align: center;
+  font-family: Arial;
+  direction: rtl;
+  background: #f5f5f5;
+}
+canvas {
+  margin-top: 20px;
+}
+button {
+  margin-top: 20px;
+  padding: 12px 25px;
+  font-size: 18px;
+  cursor: pointer;
+}
+#stage {
+  font-size: 20px;
+  margin-top: 15px;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<h2>🎡 عجلة الحظ</h2>
+<div id="stage">المرحلة 1: اختيار 10 أرقام</div>
+
+<canvas id="wheel" width="400" height="400"></canvas>
+<br>
+<button onclick="spin()">دوّر العجلة</button>
+
+<audio id="spinSound">
+  <source src="spin_sound.wav" type="audio/wav">
+</audio>
+
+<script>
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const sound = document.getElementById("spinSound");
+
+let allNumbers = Array.from({length: 30}, (_, i) => i + 1);
+let current = [...allNumbers];
+let stage = 1;
+let angle = 0;
+
+function stageTarget() {
+  return stage === 1 ? 10 :
+         stage === 2 ? 5 :
+         stage === 3 ? 3 : 1;
+}
+
+function stageText() {
+  return stage === 1 ? "المرحلة 1: اختيار 10 أرقام" :
+         stage === 2 ? "المرحلة 2: اختيار 5 أرقام" :
+         stage === 3 ? "المرحلة 3: اختيار 3 أرقام" :
+         "🎉 الرقم النهائي";
+}
+
+function drawWheel() {
+  ctx.clearRect(0,0,400,400);
+  const arc = 2 * Math.PI / current.length;
+
+  current.forEach((num, i) => {
+    const start = angle + i * arc;
+    ctx.fillStyle = `hsl(${i*360/current.length},70%,60%)`;
+    ctx.beginPath();
+    ctx.moveTo(200,200);
+    ctx.arc(200,200,200,start,start+arc);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(200,200);
+    ctx.rotate(start + arc/2);
+    ctx.fillStyle = "#fff";
+    ctx.font = "18px Arial";
+    ctx.textAlign = "right";
+    ctx.fillText(num,180,5);
+    ctx.restore();
+  });
+}
+
+function spin() {
+  sound.currentTime = 0;
+  sound.play();
+
+  let time = 0;
+  const max = Math.random()*2000 + 2000;
+
+  const anim = setInterval(()=>{
+    angle += 0.2;
+    drawWheel();
+    time += 30;
+
+    if(time >= max){
+      clearInterval(anim);
+      reduce();
+    }
+  },30);
+}
+
+function reduce() {
+  const target = stageTarget();
+  current = current.sort(()=>0.5-Math.random()).slice(0,target);
+  stage++;
+  document.getElementById("stage").textContent = stageText();
+  drawWheel();
+
+  if(current.length === 1){
+    alert("🎉 الرقم الفائز هو: " + current[0]);
+  }
+}
+
+drawWheel();
+</script>
+
+</body>
+</html>
